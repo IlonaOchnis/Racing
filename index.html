@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>ПОГОНЯЛО</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0a0f1e, #1a1f2e);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', monospace;
+            touch-action: pan-y;
+            padding: 10px;
+        }
+        
+        .game-wrapper {
+            background: #1e2a3a;
+            padding: 15px;
+            border-radius: 30px;
+            box-shadow: 0 15px 0 #0f1a24, 0 20px 30px rgba(0,0,0,0.6);
+            border: 4px solid #ff6b4a;
+            max-width: 500px;
+            width: 100%;
+        }
+        
+        .game-header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px 15px;
+            background: #0f1a24;
+            border: 4px solid #ff6b4a;
+            border-radius: 20px;
+        }
+        
+        .title {
+            color: #ffd966;
+            font-size: 32px;
+            font-weight: bold;
+            text-shadow: 4px 4px 0 #b45f06;
+            letter-spacing: 4px;
+            background: #2a3a4a;
+            padding: 8px 30px;
+            border-radius: 20px;
+            border: 3px solid #ff6b4a;
+            text-align: center;
+        }
+        
+        .stats-container {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+        
+        .stat-box {
+            background: #2a3a4a;
+            padding: 10px 15px;
+            border: 3px solid;
+            border-radius: 15px;
+            font-size: 20px;
+            font-weight: bold;
+            min-width: 120px;
+            text-align: center;
+            flex: 1;
+        }
+        
+        .distance-box {
+            border-color: #4aff6b;
+            color: #4aff6b;
+            text-shadow: 2px 2px 0 #0a4a1a;
+        }
+        
+        .coins-box {
+            border-color: gold;
+            color: gold;
+            text-shadow: 2px 2px 0 #8a6a0a;
+        }
+        
+        .highscore-box {
+            border-color: #ff6b4a;
+            color: #ff6b4a;
+            text-shadow: 2px 2px 0 #4a1a0a;
+        }
+        
+        canvas {
+            display: block;
+            width: 100%;
+            aspect-ratio: 450 / 750;
+            border: 6px solid #ff6b4a;
+            border-radius: 20px;
+            background: #2a4a6a;
+            touch-action: none;
+            image-rendering: pixelated;
+            margin: 0 auto;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: center;
+        }
+        
+        .pixel-btn {
+            background: #ff6b4a;
+            color: white;
+            border: none;
+            padding: 15px 25px;
+            font-family: 'Courier New', monospace;
+            font-size: 20px;
+            font-weight: bold;
+            border-radius: 15px;
+            border-bottom: 6px solid #b33a1a;
+            cursor: pointer;
+            transition: all 0.05s linear;
+            flex: 1;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .pixel-btn:active {
+            transform: translateY(6px);
+            border-bottom-width: 2px;
+        }
+        
+        .pixel-btn:disabled {
+            opacity: 0.5;
+            transform: translateY(4px);
+            border-bottom-width: 2px;
+        }
+        
+        .game-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.85);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        
+        .game-over-card {
+            background: #1e2a3a;
+            border: 8px solid #ff6b4a;
+            padding: 40px;
+            border-radius: 30px;
+            text-align: center;
+            box-shadow: 0 20px 0 #0f1a24;
+            max-width: 350px;
+            width: 90%;
+        }
+        
+        .game-over-card h1 {
+            color: #ff6b4a;
+            font-size: 40px;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 0 #4a1a0a;
+        }
+        
+        .final-stats {
+            background: #0f1a24;
+            padding: 25px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .final-stats p {
+            color: white;
+            font-size: 28px;
+            margin: 15px 0;
+        }
+        
+        .final-stats span {
+            font-size: 36px;
+            font-weight: bold;
+        }
+        
+        .distance-record {
+            color: #4aff6b;
+        }
+        
+        .coins-record {
+            color: gold;
+        }
+        
+        .new-record {
+            color: #ff6b4a;
+            font-size: 24px;
+            margin-top: 15px;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.5; }
+        }
+        
+        @media (max-width: 500px) {
+            .title {
+                font-size: 28px;
+                padding: 5px 20px;
+            }
+            
+            .stat-box {
+                font-size: 16px;
+                padding: 8px 10px;
+                min-width: 90px;
+            }
+            
+            .pixel-btn {
+                padding: 12px 15px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-overlay" id="gameOverlay">
+        <div class="game-over-card">
+            <h1>ГОНКИ</h1>
+            <div class="final-stats">
+                <p>ДИСТАНЦИЯ: <span class="distance-record" id="finalDistance">0</span> м</p>
+                <p>МОНЕТЫ: <span class="coins-record" id="finalCoins">0</span></p>
+                <div id="newRecordMsg" class="new-record" style="display: none;">НОВЫЙ РЕКОРД!</div>
+            </div>
+            <button class="pixel-btn" onclick="resetGame()" style="width: 100%;">ЗАНОВО</button>
+        </div>
+    </div>
+
+    <div class="game-wrapper">
+        <div class="game-header">
+            <div class="title">ПОГОНЯЛО</div>
+        </div>
+        
+        <div class="stats-container">
+            <div class="stat-box distance-box" id="distanceDisplay">0000 м</div>
+            <div class="stat-box coins-box" id="coinsDisplay">M 00</div>
+            <div class="stat-box highscore-box" id="highscoreDisplay">P 0000 м</div>
+        </div>
+        
+        <canvas id="gameCanvas"></canvas>
+        
+        <div class="controls">
+            <button class="pixel-btn" onclick="startGame()" id="startBtn">СТАРТ</button>
+            <button class="pixel-btn" onclick="resetGame()">СБРОС</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        ctx.imageSmoothingEnabled = false;
+        
+        canvas.width = 450;
+        canvas.height = 750;
+        
+        // Размеры
+        const LANE_WIDTH = 45;
+        const CAR_SIZE = 30;
+        const OBSTACLE_WIDTH = 40;  // Ширина машинки-препятствия
+        const OBSTACLE_HEIGHT = 30;  // Высота машинки-препятствия
+        
+        // Отступы
+        const TOTAL_WIDTH = canvas.width;
+        const ROADS_WIDTH = LANE_WIDTH * 3;
+        const ROAD_MARGIN = (TOTAL_WIDTH - ROADS_WIDTH) / 2;
+        
+        // Позиции полос
+        const LANE_POSITIONS = [
+            ROAD_MARGIN + (LANE_WIDTH - CAR_SIZE) / 2,
+            ROAD_MARGIN + LANE_WIDTH + (LANE_WIDTH - CAR_SIZE) / 2,
+            ROAD_MARGIN + LANE_WIDTH * 2 + (LANE_WIDTH - CAR_SIZE) / 2
+        ];
+        
+        // Позиции для препятствий (центрируем на полосе)
+        const OBSTACLE_LANE_POSITIONS = [
+            ROAD_MARGIN + (LANE_WIDTH - OBSTACLE_WIDTH) / 2,
+            ROAD_MARGIN + LANE_WIDTH + (LANE_WIDTH - OBSTACLE_WIDTH) / 2,
+            ROAD_MARGIN + LANE_WIDTH * 2 + (LANE_WIDTH - OBSTACLE_WIDTH) / 2
+        ];
+        
+        // Игровые переменные
+        let gameRunning = false;
+        let distance = 0;
+        let coins = 0;
+        let highscore = 0;
+        let frameCount = 0;
+        let gameSpeed = 4;
+        
+        // Машинка игрока
+        const car = {
+            lane: 1,
+            x: LANE_POSITIONS[1],
+            y: canvas.height - 100,
+            size: CAR_SIZE
+        };
+        
+        // Препятствия
+        let obstacles = [];
+        
+        // Монетки
+        let coinss = [];
+        const COIN_SIZE = 20;
+        
+        // Частицы
+        let particles = [];
+        
+        // Управление
+        let touchStartX = null;
+        let swipeLock = false;
+        const SWIPE_THRESHOLD = 15;
+        
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+        
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (!gameRunning) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            touchStartX = (e.touches[0].clientX - rect.left) * (canvas.width / rect.width);
+            swipeLock = false;
+        });
+        
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (!gameRunning || touchStartX === null || swipeLock) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const touchX = (e.touches[0].clientX - rect.left) * (canvas.width / rect.width);
+            
+            const deltaX = touchX - touchStartX;
+            
+            if (deltaX > SWIPE_THRESHOLD && car.lane < 2 && !swipeLock) {
+                car.lane++;
+                car.x = LANE_POSITIONS[car.lane];
+                swipeLock = true;
+            }
+            else if (deltaX < -SWIPE_THRESHOLD && car.lane > 0 && !swipeLock) {
+                car.lane--;
+                car.x = LANE_POSITIONS[car.lane];
+                swipeLock = true;
+            }
+        });
+        
+        canvas.addEventListener('touchend', () => {
+            touchStartX = null;
+            swipeLock = false;
+        });
+        
+        // Для мыши
+        canvas.addEventListener('mousedown', (e) => {
+            if (!gameRunning) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            touchStartX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            swipeLock = false;
+        });
+        
+        canvas.addEventListener('mousemove', (e) => {
+            if (!gameRunning || touchStartX === null || swipeLock) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            
+            const deltaX = mouseX - touchStartX;
+            
+            if (deltaX > SWIPE_THRESHOLD && car.lane < 2 && !swipeLock) {
+                car.lane++;
+                car.x = LANE_POSITIONS[car.lane];
+                swipeLock = true;
+            }
+            else if (deltaX < -SWIPE_THRESHOLD && car.lane > 0 && !swipeLock) {
+                car.lane--;
+                car.x = LANE_POSITIONS[car.lane];
+                swipeLock = true;
+            }
+        });
+        
+        canvas.addEventListener('mouseup', () => {
+            touchStartX = null;
+            swipeLock = false;
+        });
+        
+        // Функция проверки столкновения (ТОЛЬКО ПРИ РЕАЛЬНОМ КАСАНИИ)
+        function checkCollision(carRect, obstacleRect) {
+            // Уменьшаем хитбоксы на 30% для более точного столкновения
+            // Это значит, что машинки должны реально наехать друг на друга
+            const carPadding = carRect.size * 0.15; // 15% отступа с каждой стороны
+            const obsPadding = OBSTACLE_WIDTH * 0.15;
+            
+            // Рассчитываем реальные зоны столкновения (меньше, чем визуально)
+            const carLeft = carRect.x + carPadding;
+            const carRight = carRect.x + carRect.size - carPadding;
+            const carTop = carRect.y + carPadding;
+            const carBottom = carRect.y + carRect.size - carPadding;
+            
+            const obsLeft = obstacleRect.x + obsPadding;
+            const obsRight = obstacleRect.x + OBSTACLE_WIDTH - obsPadding;
+            const obsTop = obstacleRect.y + obsPadding;
+            const obsBottom = obstacleRect.y + OBSTACLE_HEIGHT - obsPadding;
+            
+            // Проверяем пересечение уменьшенных прямоугольников
+            return !(carRight < obsLeft || 
+                    carLeft > obsRight || 
+                    carBottom < obsTop || 
+                    carTop > obsBottom);
+        }
+        
+        // Рисуем машинку (вид сверху)
+        function drawPixelCar(x, y) {
+            x = Math.floor(x);
+            y = Math.floor(y);
+            
+            // Корпус
+            ctx.fillStyle = '#e63946';
+            ctx.fillRect(x, y + 3, CAR_SIZE, CAR_SIZE - 6);
+            
+            // Кабина
+            ctx.fillStyle = '#f1c40f';
+            ctx.fillRect(x + 5, y + 8, CAR_SIZE - 10, 5);
+            
+            // Фары
+            ctx.fillStyle = '#ffff00';
+            ctx.fillRect(x + 2, y + CAR_SIZE - 8, 4, 4);
+            ctx.fillRect(x + CAR_SIZE - 6, y + CAR_SIZE - 8, 4, 4);
+            
+            ctx.fillStyle = '#ff4444';
+            ctx.fillRect(x + 2, y + 5, 4, 4);
+            ctx.fillRect(x + CAR_SIZE - 6, y + 5, 4, 4);
+            
+            // Окна
+            ctx.fillStyle = '#3498db';
+            ctx.fillRect(x + 5, y + 12, 6, 4);
+            ctx.fillRect(x + CAR_SIZE - 11, y + 12, 6, 4);
+            
+            // Колеса
+            ctx.fillStyle = '#222';
+            ctx.fillRect(x + 3, y + 3, 4, 4);
+            ctx.fillRect(x + CAR_SIZE - 7, y + 3, 4, 4);
+            ctx.fillRect(x + 3, y + CAR_SIZE - 7, 4, 4);
+            ctx.fillRect(x + CAR_SIZE - 7, y + CAR_SIZE - 7, 4, 4);
+            
+            // Диски
+            ctx.fillStyle = '#888';
+            ctx.fillRect(x + 4, y + 4, 2, 2);
+            ctx.fillRect(x + CAR_SIZE - 6, y + 4, 2, 2);
+            ctx.fillRect(x + 4, y + CAR_SIZE - 6, 2, 2);
+            ctx.fillRect(x + CAR_SIZE - 6, y + CAR_SIZE - 6, 2, 2);
+            
+            // Антенна
+            ctx.fillStyle = '#fff';
+            ctx.fillRect(x + CAR_SIZE/2 - 1, y - 2, 2, 4);
+        }
+        
+        // Рисуем препятствие
+        function drawObstacleCar(x, y, variant) {
+            x = Math.floor(x);
+            y = Math.floor(y);
+            
+            let colors = ['#3498db', '#f1c40f', '#2ecc71', '#e67e22', '#9b59b6', '#1abc9c'];
+            let mainColor = colors[variant % colors.length];
+            
+            // Корпус
+            ctx.fillStyle = mainColor;
+            ctx.fillRect(x, y + 4, OBSTACLE_WIDTH, OBSTACLE_HEIGHT - 4);
+            
+            // Кабина
+            ctx.fillStyle = '#34495e';
+            ctx.fillRect(x + 10, y, OBSTACLE_WIDTH - 20, 8);
+            
+            // Окна
+            ctx.fillStyle = '#7f8c8d';
+            ctx.fillRect(x + 13, y + 2, 5, 4);
+            ctx.fillRect(x + 22, y + 2, 5, 4);
+            
+            // Фары
+            ctx.fillStyle = '#f39c12';
+            ctx.fillRect(x - 2, y + 12, 4, 5);
+            ctx.fillRect(x + OBSTACLE_WIDTH - 2, y + 12, 4, 5);
+            
+            // Колеса
+            ctx.fillStyle = '#2c3e50';
+            ctx.fillRect(x - 3, y + 16, 5, 8);
+            ctx.fillRect(x + OBSTACLE_WIDTH - 2, y + 16, 5, 8);
+            ctx.fillRect(x - 3, y - 2, 5, 8);
+            ctx.fillRect(x + OBSTACLE_WIDTH - 2, y - 2, 5, 8);
+            
+            // Диски
+            ctx.fillStyle = '#bdc3c7';
+            ctx.fillRect(x - 1, y + 18, 3, 3);
+            ctx.fillRect(x + OBSTACLE_WIDTH - 1, y + 18, 3, 3);
+            ctx.fillRect(x - 1, y, 3, 3);
+            ctx.fillRect(x + OBSTACLE_WIDTH - 1, y, 3, 3);
+        }
+        
+        // Монетка
+        function drawCoin(x, y) {
+            x = Math.floor(x);
+            y = Math.floor(y);
+            
+            ctx.fillStyle = '#ffd700';
+            ctx.fillRect(x, y, COIN_SIZE, COIN_SIZE);
+            ctx.fillStyle = '#ffaa00';
+            ctx.fillRect(x + 3, y + 3, COIN_SIZE - 6, COIN_SIZE - 6);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x + 6, y + 6, 3, 3);
+            ctx.fillRect(x + 12, y + 12, 3, 3);
+        }
+        
+        // Рисуем дорогу
+        function drawRoad() {
+            ctx.fillStyle = '#2a4a6a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            for(let i = 0; i < 3; i++) {
+                let laneX = ROAD_MARGIN + i * LANE_WIDTH;
+                ctx.fillStyle = '#2f5a7a';
+                ctx.fillRect(laneX, 0, LANE_WIDTH, canvas.height);
+            }
+            
+            ctx.fillStyle = '#ffaa44';
+            ctx.fillRect(ROAD_MARGIN - 8, 0, 5, canvas.height);
+            ctx.fillRect(ROAD_MARGIN + LANE_WIDTH * 3 + 3, 0, 5, canvas.height);
+            
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 4;
+            ctx.setLineDash([20, 25]);
+            
+            ctx.beginPath();
+            ctx.moveTo(ROAD_MARGIN + LANE_WIDTH, 0);
+            ctx.lineTo(ROAD_MARGIN + LANE_WIDTH, canvas.height);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(ROAD_MARGIN + LANE_WIDTH * 2, 0);
+            ctx.lineTo(ROAD_MARGIN + LANE_WIDTH * 2, canvas.height);
+            ctx.stroke();
+            
+            ctx.setLineDash([]);
+            
+            ctx.strokeStyle = '#ffaa44';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(ROAD_MARGIN - 2, 0);
+            ctx.lineTo(ROAD_MARGIN - 2, canvas.height);
+            ctx.stroke();
+            
+            ctx.beginPath();
+            ctx.moveTo(ROAD_MARGIN + LANE_WIDTH * 3 + 2, 0);
+            ctx.lineTo(ROAD_MARGIN + LANE_WIDTH * 3 + 2, canvas.height);
+            ctx.stroke();
+        }
+        
+        function createCoinEffect(x, y) {
+            for(let i = 0; i < 8; i++) {
+                particles.push({
+                    x: x + COIN_SIZE/2,
+                    y: y + COIN_SIZE/2,
+                    vx: (Math.random() - 0.5) * 6,
+                    vy: (Math.random() - 0.5) * 6,
+                    life: 15
+                });
+            }
+        }
+        
+        function update() {
+            if (!gameRunning) return;
+            
+            // Создаем препятствия
+            if (Math.random() < 0.018) {
+                let lane = Math.floor(Math.random() * 3);
+                let variant = Math.floor(Math.random() * 6);
+                obstacles.push({
+                    x: OBSTACLE_LANE_POSITIONS[lane],
+                    y: -OBSTACLE_HEIGHT,
+                    lane: lane,
+                    variant: variant
+                });
+            }
+            
+            // Создаем монетки
+            if (Math.random() < 0.025) {
+                let lane = Math.floor(Math.random() * 3);
+                coinss.push({
+                    x: LANE_POSITIONS[lane] + (CAR_SIZE - COIN_SIZE) / 2,
+                    y: -COIN_SIZE,
+                    size: COIN_SIZE,
+                    lane: lane
+                });
+            }
+            
+            // Двигаем препятствия
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                obstacles[i].y += gameSpeed;
+                
+                // Проверка столкновения ТОЛЬКО НА ОДНОЙ ПОЛОСЕ И С РЕАЛЬНЫМ КАСАНИЕМ
+                if (obstacles[i].lane === car.lane) {
+                    // Используем новую функцию с уменьшенными хитбоксами
+                    if (checkCollision(
+                        {x: car.x, y: car.y, size: CAR_SIZE},
+                        {x: obstacles[i].x, y: obstacles[i].y}
+                    )) {
+                        gameRunning = false;
+                        
+                        if (distance > highscore) {
+                            highscore = distance;
+                            document.getElementById('newRecordMsg').style.display = 'block';
+                        }
+                        
+                        document.getElementById('gameOverlay').style.display = 'flex';
+                        document.getElementById('finalDistance').textContent = distance;
+                        document.getElementById('finalCoins').textContent = coins;
+                        return;
+                    }
+                }
+                
+                if (obstacles[i].y > canvas.height) {
+                    obstacles.splice(i, 1);
+                }
+            }
+            
+            // Двигаем монетки
+            for (let i = coinss.length - 1; i >= 0; i--) {
+                coinss[i].y += gameSpeed;
+                
+                if (coinss[i].lane === car.lane &&
+                    coinss[i].y + coinss[i].size > car.y &&
+                    coinss[i].y < car.y + car.size) {
+                    coins++;
+                    distance += 50;
+                    createCoinEffect(coinss[i].x, coinss[i].y);
+                    coinss.splice(i, 1);
+                    continue;
+                }
+                
+                if (coinss[i].y > canvas.height) {
+                    coinss.splice(i, 1);
+                }
+            }
+            
+            // Частицы
+            for (let i = particles.length - 1; i >= 0; i--) {
+                particles[i].x += particles[i].vx;
+                particles[i].y += particles[i].vy;
+                particles[i].life--;
+                if (particles[i].life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+            
+            gameSpeed = 4 + Math.floor(distance / 800);
+            distance += 1;
+            frameCount++;
+            
+            document.getElementById('distanceDisplay').textContent = String(distance).padStart(4, '0') + ' м';
+            document.getElementById('coinsDisplay').textContent = 'M ' + String(coins).padStart(2, '0');
+            document.getElementById('highscoreDisplay').textContent = 'P ' + String(highscore).padStart(4, '0') + ' м';
+        }
+        
+        function draw() {
+            drawRoad();
+            coinss.forEach(coin => drawCoin(coin.x, coin.y));
+            obstacles.forEach(obs => drawObstacleCar(obs.x, obs.y, obs.variant));
+            
+            particles.forEach(p => {
+                ctx.fillStyle = `rgba(255, 215, 0, ${p.life / 15})`;
+                ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+            });
+            
+            drawPixelCar(car.x, car.y);
+        }
+        
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function startGame() {
+            gameRunning = true;
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('gameOverlay').style.display = 'none';
+        }
+        
+        function resetGame() {
+            gameRunning = false;
+            distance = 0;
+            coins = 0;
+            gameSpeed = 4;
+            obstacles = [];
+            coinss = [];
+            particles = [];
+            car.lane = 1;
+            car.x = LANE_POSITIONS[1];
+            
+            document.getElementById('distanceDisplay').textContent = '0000 м';
+            document.getElementById('coinsDisplay').textContent = 'M 00';
+            document.getElementById('gameOverlay').style.display = 'none';
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('newRecordMsg').style.display = 'none';
+        }
+        
+        try {
+            let savedHighscore = localStorage.getItem('pogonyalo_v8');
+            if (savedHighscore) highscore = parseInt(savedHighscore);
+        } catch(e) {}
+        
+        window.addEventListener('beforeunload', () => {
+            try {
+                localStorage.setItem('pogonyalo_v8', highscore);
+            } catch(e) {}
+        });
+        
+        gameLoop();
+    </script>
+</body>
+</html>
